@@ -309,7 +309,7 @@ fun AlAmirSideDrawerContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = shopSettings.phone.ifBlank { operatorEmail.ifBlank { "الوضع المحلي" } },
+                            text = shopSettings.phone.ifBlank { "الوضع المحلي" },
                             style = MaterialTheme.typography.bodySmall,
                             color = MutedText,
                             maxLines = 1,
@@ -900,7 +900,6 @@ fun VaultSelectorRow(
 
 @Composable
 fun BackupAndExportModal(
-    currentEmail: String,
     isCloudAuthenticated: Boolean,
     isCloudSyncing: Boolean,
     cloudSyncError: String?,
@@ -912,7 +911,7 @@ fun BackupAndExportModal(
     onExportEncrypted: (String) -> Unit,
     onImportEncrypted: (String) -> Unit
 ) {
-    var keyEmail by remember { mutableStateOf(currentEmail.ifBlank { "" }) }
+    var keyEmail by remember { mutableStateOf("") }
 
     AlAmirModalDialog(
         title = "السحابة والنسخ الاحتياطي",

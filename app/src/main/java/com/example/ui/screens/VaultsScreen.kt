@@ -760,7 +760,7 @@ fun ClosingReportModal(
             color = MutedText
         )
         Text(
-            text = "المسؤول: ${report.operatorEmail}",
+            text = "المسؤول: مستخدم النظام",
             style = MaterialTheme.typography.bodySmall,
             color = MutedText
         )

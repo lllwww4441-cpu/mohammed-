@@ -53,7 +53,7 @@ object GoogleAuthHelper {
         onAuthSuccess: (FirebaseUser) -> Unit,
         onUnauthenticated: () -> Unit
     ) {
-        val existing = Firebase.auth.currentUser
+        val existing = runCatching { Firebase.auth.currentUser }.getOrNull()
         if (existing != null) {
             onAuthSuccess(existing)
             return

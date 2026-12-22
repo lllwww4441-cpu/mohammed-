@@ -108,7 +108,7 @@ object PrintHelper {
                   <div>
                     <h2 style="margin:0;">$shopName — تقرير إقفال اليومية</h2>
                     <p style="margin:4px 0 0;color:#475569;">${buildContactLine(shopSettings)}</p>
-                    <p style="margin:2px 0 0;color:#475569;">التاريخ: ${Formatters.dateTime(report.createdAtMillis)} | المسؤول: ${escapeHtml(report.operatorEmail)}</p>
+                    <p style="margin:2px 0 0;color:#475569;">التاريخ: ${Formatters.dateTime(report.createdAtMillis)} | المسؤول: مستخدم النظام</p>
                   </div>
                 </div>
                 <div class="badge">${escapeHtml(report.id)}</div>

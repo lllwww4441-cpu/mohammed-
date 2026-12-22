@@ -39,6 +39,7 @@ import com.example.viewmodel.ReportsSubTab
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,8 +60,10 @@ fun AlAmirRoot() {
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val activityScope = rememberCoroutineScope()
 
-    val firebaseUser by Firebase.auth.authStateFlow()
-        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    val firebaseUser by remember(appContext) {
+        runCatching { Firebase.auth.authStateFlow() }
+            .getOrElse { flowOf(null) }
+    }.collectAsStateWithLifecycle(initialValue = null)
 
     var localModeEnabled by rememberSaveable { mutableStateOf(false) }
     var isGoogleSigningIn by remember { mutableStateOf(false) }
@@ -91,7 +94,7 @@ fun AlAmirRoot() {
                 onAuthSuccess = { user ->
                     localModeEnabled = false
                     showLoginMessage(
-                        "مرحباً ${user.displayName ?: user.email ?: ""} — تم تفعيل الحفظ السحابي",
+                        "مرحباً ${user.displayName ?: "بك"} — تم تفعيل الحفظ السحابي",
                         isError = false
                     )
                 },
@@ -116,7 +119,7 @@ fun AlAmirRoot() {
                                 isGoogleSigningIn = false
                                 localModeEnabled = false
                                 showLoginMessage(
-                                    "تم تسجيل الدخول بحساب ${user.email ?: "Google"} وحفظ العمليات سحابياً",
+                                    "تم تسجيل الدخول بحساب Google وحفظ العمليات سحابياً",
                                     isError = false
                                 )
                             },
@@ -542,7 +545,6 @@ fun AlAmirProAuthenticatedApp(
 
     if (showBackupModal) {
         BackupAndExportModal(
-            currentEmail = viewModel.authEmail ?: state.session.email,
             isCloudAuthenticated = isCloudAuthenticated,
             isCloudSyncing = isCloudSyncing,
             cloudSyncError = cloudSyncError,

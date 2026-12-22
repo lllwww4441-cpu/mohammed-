@@ -197,7 +197,7 @@ private fun AuditLogSubView(state: AppState) {
                     }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text("${log.entityType} • بواسطة: ${log.userEmail}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkInk)
+                Text(log.entityType, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkInk)
                 Text(Formatters.dateTime(log.timestampMillis), fontSize = 11.sp, color = MutedText)
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(shape = RoundedCornerShape(10.dp), color = SlateBg, modifier = Modifier.fillMaxWidth()) {
