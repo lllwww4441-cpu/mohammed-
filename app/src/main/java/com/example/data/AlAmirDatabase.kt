@@ -22,6 +22,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
+
+private fun localOwnerScope(ownerUid: String?): String {
+    if (ownerUid.isNullOrBlank()) return "unauthenticated"
+    val digest = MessageDigest.getInstance("SHA-256").digest(ownerUid.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { byte ->
+        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+    }
+}
 
 @Entity(tableName = "app_snapshot")
 data class AppSnapshotEntity(
@@ -77,7 +86,6 @@ abstract class AlAmirDatabase : RoomDatabase() {
     abstract fun auditLogDao(): AuditLogDao
 
     companion object {
-        @Volatile
         private val INSTANCES = mutableMapOf<String, AlAmirDatabase>()
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -104,32 +112,24 @@ abstract class AlAmirDatabase : RoomDatabase() {
         }
 
         fun getInstance(context: Context, ownerUid: String?): AlAmirDatabase {
-            val sanitizedOwner = ownerUid
-                ?.replace(Regex("[^A-Za-z0-9_-]"), "_")
-                ?.take(128)
-                ?.ifBlank { "anonymous" }
-                ?: "unauthenticated"
-            return INSTANCES[sanitizedOwner] ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AlAmirDatabase::class.java,
-                    "alamir_pro_ledger_${sanitizedOwner}.db"
-                )
-                    .addMigrations(MIGRATION_1_2)
-                    .build()
-                INSTANCES[sanitizedOwner] = instance
-                instance
+            val ownerScope = localOwnerScope(ownerUid)
+            return synchronized(this) {
+                INSTANCES.getOrPut(ownerScope) {
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        AlAmirDatabase::class.java,
+                        "alamir_pro_ledger_$ownerScope.db"
+                    )
+                        .addMigrations(MIGRATION_1_2)
+                        .build()
+                }
             }
         }
     }
 }
 
 class AlAmirRepository(private val context: Context, ownerUid: String? = null) {
-    private val ownerScope = ownerUid
-        ?.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        ?.take(128)
-        ?.ifBlank { "unauthenticated" }
-        ?: "unauthenticated"
+    private val ownerScope = localOwnerScope(ownerUid)
     private val db = AlAmirDatabase.getInstance(context, ownerUid)
     private val dao = db.snapshotDao()
     private val auditDao = db.auditLogDao()

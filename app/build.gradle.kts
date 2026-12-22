@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -21,19 +22,22 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    val envFileValue = rootProject.file(".env").takeIf { it.exists() }
-      ?.readLines()
-      ?.firstOrNull { it.trimStart().startsWith("GOOGLE_WEB_CLIENT_ID=") }
-      ?.substringAfter("=", "")
-      ?.trim()
-      .orEmpty()
-    val googleWebClientId = envFileValue.ifBlank {
-      providers.gradleProperty("GOOGLE_WEB_CLIENT_ID")
-        .orElse(providers.environmentVariable("GOOGLE_WEB_CLIENT_ID"))
-        .orElse("")
-        .get()
+    val localProperties = rootProject.file("local.properties").takeIf { it.exists() }?.let { file ->
+      Properties().apply { file.inputStream().use { input -> load(input) } }
     }
-    resValue("string", "default_web_client_id", googleWebClientId)
+    val googleWebClientId = (
+      localProperties?.getProperty("GOOGLE_WEB_CLIENT_ID")?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable("GOOGLE_WEB_CLIENT_ID").orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orNull?.takeIf { it.isNotBlank() }
+        ?: ""
+      ).trim()
+    val escapedGoogleWebClientId = googleWebClientId
+      .replace("\\", "\\\\")
+      .replace("\"", "\\\"")
+      .replace("\n", "\\n")
+      .replace("\r", "\\r")
+      .replace("\t", "\\t")
+    buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

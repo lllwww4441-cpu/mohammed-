@@ -29,7 +29,6 @@ import com.example.data.AccountingEngine
 import com.example.data.AlAmirRepository
 import com.example.data.CloudLedgerRepository
 import com.example.data.GoogleAuthHelper
-import com.example.data.authStateFlow
 import com.example.model.ChartOfAccounts
 import com.example.model.ShopSettings
 import com.example.ui.components.*
@@ -39,10 +38,7 @@ import com.example.util.Formatters
 import com.example.viewmodel.AlAmirViewModel
 import com.example.viewmodel.MainTab
 import com.example.viewmodel.ReportsSubTab
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.awaitCancellation
 import android.content.Context
 
@@ -66,8 +62,7 @@ fun AlAmirRoot() {
     val activityScope = rememberCoroutineScope()
 
     val firebaseUser by remember(appContext) {
-        runCatching { Firebase.auth.authStateFlow() }
-            .getOrElse { flowOf(null) }
+        GoogleAuthHelper.authStateFlow(appContext)
     }.collectAsStateWithLifecycle(initialValue = null)
 
     var isGoogleSigningIn by remember { mutableStateOf(false) }
@@ -88,23 +83,31 @@ fun AlAmirRoot() {
     LaunchedEffect(Unit) {
         if (firebaseUser == null && !hasAttemptedAutoSignIn) {
             hasAttemptedAutoSignIn = true
-            GoogleAuthHelper.attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                scope = activityScope,
-                onAuthSuccess = { user ->
-                    GoogleAuthHelper.markActivated(appContext, user.uid)
-                    showLoginMessage(
-                        "مرحباً ${user.displayName ?: "بك"} — تم تفعيل الحفظ السحابي",
-                        isError = false
-                    )
-                },
-                onUnauthenticated = { /* Stay on LoginScreen */ }
-            )
+            if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
+                showLoginMessage(
+                    "الاتصال بالإنترنت مطلوب لإتمام تسجيل الدخول الأول بحساب Google.",
+                    isError = true
+                )
+            } else {
+                GoogleAuthHelper.attemptAutoSignIn(
+                    context = context,
+                    credentialManager = credentialManager,
+                    scope = activityScope,
+                    onAuthSuccess = { user ->
+                        showLoginMessage(
+                            "مرحباً ${user.displayName ?: "بك"} — تم تفعيل الحفظ السحابي",
+                            isError = false
+                        )
+                    },
+                    onUnauthenticated = { /* Stay on LoginScreen */ }
+                )
+            }
         }
     }
 
-    val isFirebaseConfigured = GoogleAuthHelper.isFirebaseConfigured(appContext)
+    val isFirebaseConfigured = remember(appContext) {
+        GoogleAuthHelper.isFirebaseConfigured(appContext)
+    }
 
     if (firebaseUser == null) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -127,7 +130,6 @@ fun AlAmirRoot() {
                                 scope = activityScope,
                                 onAuthSuccess = { user ->
                                     isGoogleSigningIn = false
-                                    GoogleAuthHelper.markActivated(appContext, user.uid)
                                     showLoginMessage(
                                         "تم تسجيل الدخول بحساب Google وحفظ العمليات سحابياً",
                                         isError = false
