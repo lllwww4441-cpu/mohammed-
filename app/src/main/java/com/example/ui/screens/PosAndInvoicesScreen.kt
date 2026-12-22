@@ -218,13 +218,13 @@ fun PosAndInvoicesScreen(
                         FilterChip(
                             selected = paymentMethod == PaymentMethod.CASH,
                             onClick = { paymentMethod = PaymentMethod.CASH },
-                            label = { Text("نقداً (صندوق 1011)") },
+                            label = { Text("نقداً") },
                             modifier = Modifier.weight(1f)
                         )
                         FilterChip(
                             selected = paymentMethod == PaymentMethod.CREDIT,
                             onClick = { paymentMethod = PaymentMethod.CREDIT },
-                            label = { Text("آجل (ذمم 1100)") },
+                            label = { Text("آجل") },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -577,13 +577,13 @@ private fun EditPosInvoiceModal(
             FilterChip(
                 selected = paymentMethod == PaymentMethod.CASH,
                 onClick = { paymentMethod = PaymentMethod.CASH },
-                label = { Text("نقداً (1011)") },
+                label = { Text("نقداً") },
                 modifier = Modifier.weight(1f)
             )
             FilterChip(
                 selected = paymentMethod == PaymentMethod.CREDIT,
                 onClick = { paymentMethod = PaymentMethod.CREDIT },
-                label = { Text("آجل (1100)") },
+                label = { Text("آجل") },
                 modifier = Modifier.weight(1f)
             )
         }

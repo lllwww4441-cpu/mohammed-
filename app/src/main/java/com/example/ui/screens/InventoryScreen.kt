@@ -382,7 +382,7 @@ private fun AddInventoryItemModal(
     var supplierId by remember { mutableStateOf(suppliers.firstOrNull()?.id) }
     var vaultCode by remember { mutableStateOf(ChartOfAccounts.MAIN_TREASURY) }
 
-    AlAmirModalDialog(title = "إضافة صنف جديد", badgeCode = "1200", onDismiss = onDismiss) {
+    AlAmirModalDialog(title = "إضافة صنف جديد", badgeCode = "مخزون", onDismiss = onDismiss) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -524,7 +524,7 @@ private fun SupplyInventoryModal(
             FilterChip(
                 selected = method == PaymentMethod.CREDIT,
                 onClick = { method = PaymentMethod.CREDIT },
-                label = { Text("آجل (ذمم 2010)") },
+                label = { Text("آجل") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -651,7 +651,7 @@ private fun EditPurchaseInvoiceModal(
             FilterChip(
                 selected = method == PaymentMethod.CREDIT,
                 onClick = { method = PaymentMethod.CREDIT },
-                label = { Text("آجل (2010)") },
+                label = { Text("آجل") },
                 modifier = Modifier.weight(1f)
             )
         }

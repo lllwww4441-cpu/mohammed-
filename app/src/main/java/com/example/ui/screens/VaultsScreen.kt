@@ -92,7 +92,6 @@ fun VaultsScreen(
             )
         }
 
-        // Print Vault Dedicated Operations Card (1015)
         AlAmirCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -103,7 +102,6 @@ fun VaultsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MonoDarkBadge(code = ChartOfAccounts.VAULT_PRINT)
                     Text(
                         text = "عمليات صندوق الطباعة والتصوير",
                         style = MaterialTheme.typography.titleMedium,
@@ -301,7 +299,7 @@ fun VaultsScreen(
         var note by remember { mutableStateOf("") }
         AlAmirModalDialog(
             title = "رصيد افتتاحي / دعم لصندوق الطباعة",
-            badgeCode = "1015",
+            badgeCode = "طباعة",
             onDismiss = { showPrintOpeningModal = false }
         ) {
             MoneyTextField(
@@ -420,7 +418,7 @@ private fun PrintOperationModal(
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text("الصندوق المستلم (افتراضياً صندوق الطباعة 1015):", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text("الصندوق المستلم:", fontWeight = FontWeight.Bold, fontSize = 12.sp)
         VaultSelectorRow(selectedCode = vaultCode, onSelect = { vaultCode = it })
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
@@ -483,7 +481,6 @@ private fun VaultFullCard(vault: VaultSummary) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MonoDarkBadge(code = vault.code)
                         Text(
                             text = vault.name,
                             style = MaterialTheme.typography.titleMedium,
@@ -640,7 +637,7 @@ fun DailyClosingModal(
         onDismiss = onDismiss
     ) {
         Text(
-            text = "أدخل الجرد الفعلي لكل صندوق بما فيها صندوق الطباعة (1015). عند وجود فرق يُسجَّل قيد عجز (5300) أو زيادة (4090) تلقائياً.",
+            text = "أدخل الجرد الفعلي لكل صندوق. عند وجود فرق يُسجَّل قيد عجز أو زيادة تلقائياً.",
             style = MaterialTheme.typography.bodySmall,
             color = MutedText
         )
@@ -670,7 +667,6 @@ fun DailyClosingModal(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            MonoDarkBadge(code = code)
                             Text(acc.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                         Text(
@@ -684,7 +680,7 @@ fun DailyClosingModal(
                     MoneyTextField(
                         value = countedInputs[code] ?: "",
                         onValueChange = { countedInputs[code] = it },
-                        label = "الجرد الفعلي لصندوق $code",
+                        label = "الجرد الفعلي لصندوق ${acc.name}",
                         testTag = "closing_input_$code"
                     )
                     if (kotlin.math.abs(diff) >= 0.01) {
@@ -710,7 +706,7 @@ fun DailyClosingModal(
                 onCheckedChange = { transferPositive = it }
             )
             Text(
-                text = "ترحيل أرصدة الصناديق الإيجابية إلى الخزينة الرئيسية (1010)",
+                text = "ترحيل أرصدة الصناديق الإيجابية إلى الخزينة الرئيسية",
                 style = MaterialTheme.typography.bodySmall,
                 color = DarkInk,
                 fontWeight = FontWeight.Medium
@@ -764,7 +760,7 @@ fun ClosingReportModal(
             color = MutedText
         )
         Text(
-            text = "المسؤول / الحساب: ${report.operatorEmail}",
+            text = "المسؤول: ${report.operatorEmail}",
             style = MaterialTheme.typography.bodySmall,
             color = MutedText
         )
@@ -787,7 +783,7 @@ fun ClosingReportModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("${line.accountCode} • ${line.accountName}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(line.accountName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text(
                             "المتوقع: ${Formatters.money(line.expectedAmount)} | المعدود: ${Formatters.money(line.countedAmount)}",
                             fontSize = 11.sp,
@@ -811,7 +807,7 @@ fun ClosingReportModal(
         ReportSummaryRow("إيراد الصيانة والبرمجة", Formatters.money(report.repairAndProgRevenue))
         ReportSummaryRow("مبيعات الإكسسوارات", Formatters.money(report.accessoriesSales))
         ReportSummaryRow("عمولات الرصيد والمحافظ", Formatters.money(report.walletCommissions))
-        ReportSummaryRow("إيرادات الطباعة (1015)", Formatters.money(report.printRevenue))
+        ReportSummaryRow("إيرادات الطباعة", Formatters.money(report.printRevenue))
         ReportSummaryRow("المصاريف التشغيلية", Formatters.money(report.operatingExpenses))
         ReportSummaryRow("أدوات البرمجة والاشتراكات", Formatters.money(report.toolsExpenses))
         ReportSummaryRow("إجمالي المعدود بالصناديق", Formatters.money(report.totalCounted))

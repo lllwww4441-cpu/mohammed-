@@ -64,8 +64,7 @@ fun WalletsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("صندوق الرصيد والمحافظ (1013)", color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold)
-                    MonoDarkBadge(code = "1013")
+                    Text("صندوق الرصيد والمحافظ", color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -182,7 +181,7 @@ fun WalletsScreen(
                                 }
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Text(
-                                    "${tx.walletName}${if (tx.referencePhone.isNotBlank()) " • ${tx.referencePhone}" else ""}",
+                                    tx.walletName,
                                     fontSize = 12.sp,
                                     color = MutedText
                                 )
@@ -211,7 +210,7 @@ fun WalletsScreen(
     activeModalType?.let { initialType ->
         WalletOperationModal(
             title = "عملية رصيد / محفظة",
-            badgeCode = "1013",
+            badgeCode = "محفظة",
             state = state,
             initialType = initialType,
             initialWalletId = state.wallets.firstOrNull()?.id ?: "",
@@ -319,7 +318,7 @@ private fun WalletOperationModal(
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = it },
-            label = { Text("رقم الهاتف / الحساب") },
+            label = { Text("مرجع العملية") },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()

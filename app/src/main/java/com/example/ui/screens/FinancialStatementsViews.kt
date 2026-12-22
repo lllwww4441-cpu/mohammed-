@@ -74,7 +74,6 @@ fun TrialBalanceView(state: AppState) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                MonoDarkBadge(code = row.accountCode)
                                 Text(row.accountName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                             Text(
@@ -140,14 +139,14 @@ fun BalanceSheetView(state: AppState) {
             Spacer(modifier = Modifier.height(6.dp))
             Text("الأصول المتداولة", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MutedText)
             bs.currentAssets.forEach { row ->
-                BsLineRow("${row.accountCode} • ${row.accountName}", row.netBalance)
+                BsLineRow(row.accountName, row.netBalance)
             }
             BsLineRow("إجمالي الأصول المتداولة", bs.totalCurrentAssets, isBold = true)
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = CardBorder)
             Text("الأصول الثابتة (بالصافي)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MutedText)
-            BsLineRow("1500 • الأصول الثابتة (بالتكلفة)", bs.fixedAssetsGross)
-            BsLineRow("1590 • (-) مجمع الإهلاك", -bs.accumDepreciation)
+            BsLineRow("الأصول الثابتة (بالتكلفة)", bs.fixedAssetsGross)
+            BsLineRow("(-) مجمع الإهلاك", -bs.accumDepreciation)
             BsLineRow("صافي الأصول الثابتة", bs.netFixedAssets, isBold = true)
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = CardBorder)
@@ -158,9 +157,9 @@ fun BalanceSheetView(state: AppState) {
             Text("الالتزامات وحقوق الملكية", style = MaterialTheme.typography.titleMedium, color = VaultPurple)
             Spacer(modifier = Modifier.height(6.dp))
             bs.liabilities.forEach { row ->
-                BsLineRow("${row.accountCode} • ${row.accountName}", row.netBalance)
+                BsLineRow(row.accountName, row.netBalance)
             }
-            BsLineRow("3010 • رأس المال", bs.capital)
+            BsLineRow("رأس المال", bs.capital)
             BsLineRow("صافي الأرباح (الإيرادات - المصاريف)", bs.netProfit)
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = CardBorder)
             BsLineRow("إجمالي الالتزامات وحقوق الملكية", bs.totalLiabilitiesAndEquity, isBold = true, highlightColor = VaultPurple)
@@ -239,7 +238,6 @@ fun FixedAssetsView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(asset.name, style = MaterialTheme.typography.titleMedium, color = DarkInk, modifier = Modifier.weight(1f))
-                    MonoDarkBadge(code = "1500")
                 }
                 Text("تاريخ الشراء: ${asset.purchasedAtText}", style = MaterialTheme.typography.bodySmall, color = MutedText)
                 Spacer(modifier = Modifier.height(8.dp))
@@ -289,7 +287,7 @@ fun FixedAssetsView(
         var depStr by remember { mutableStateOf("") }
         var vaultCode by remember { mutableStateOf(ChartOfAccounts.MAIN_TREASURY) }
 
-        AlAmirModalDialog(title = "شراء أصل ثابت جديد", badgeCode = "1500", onDismiss = { showAddModal = false }) {
+        AlAmirModalDialog(title = "شراء أصل ثابت جديد", badgeCode = "أصل ثابت", onDismiss = { showAddModal = false }) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -354,7 +352,6 @@ fun DebtsAndPartiesView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("العملاء (ذمم مدينة)", style = MaterialTheme.typography.titleMedium, color = VaultBlue)
-                MonoDarkBadge(code = "1100")
             }
             Spacer(modifier = Modifier.height(8.dp))
             customers.forEach { c ->
@@ -375,7 +372,6 @@ fun DebtsAndPartiesView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("الموردون (ذمم دائنة)", style = MaterialTheme.typography.titleMedium, color = VaultOrange)
-                MonoDarkBadge(code = "2010")
             }
             Spacer(modifier = Modifier.height(8.dp))
             suppliers.forEach { s ->
@@ -450,7 +446,7 @@ fun DebtsAndPartiesView(
 
         AlAmirModalDialog(
             title = if (isCustomer) "سند قبض من عميل" else "سند صرف لمورد",
-            badgeCode = if (isCustomer) "1100" else "2010",
+            badgeCode = if (isCustomer) "عميل" else "مورد",
             onDismiss = { voucherParty = null }
         ) {
             Text("الطرف: ${party.name}", fontWeight = FontWeight.Bold)
@@ -487,7 +483,7 @@ fun DebtsAndPartiesView(
         val partyVouchers = state.partyVouchers.filter { it.partyId == party.id && !it.isCancelled }
         AlAmirModalDialog(
             title = "كشف حساب: ${party.name}",
-            badgeCode = if (party.type == PartyType.CUSTOMER) "1100" else "2010",
+            badgeCode = if (party.type == PartyType.CUSTOMER) "عميل" else "مورد",
             onDismiss = { statementParty = null }
         ) {
             Text(
@@ -617,13 +613,13 @@ fun DebtsAndPartiesView(
                 FilterChip(
                     selected = type == PartyType.CUSTOMER,
                     onClick = { type = PartyType.CUSTOMER },
-                    label = { Text("عميل (1100)") },
+                    label = { Text("عميل") },
                     modifier = Modifier.weight(1f)
                 )
                 FilterChip(
                     selected = type == PartyType.SUPPLIER,
                     onClick = { type = PartyType.SUPPLIER },
-                    label = { Text("مورد (2010)") },
+                    label = { Text("مورد") },
                     modifier = Modifier.weight(1f)
                 )
             }

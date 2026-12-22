@@ -197,7 +197,7 @@ object AccountingEngine {
 
     fun computeKpis(state: AppState): DashboardKpis {
         val tb = computeTrialBalance(state.journalEntries).associateBy { it.accountCode }
-        val totalLiquidity = ChartOfAccounts.cashAndVaultCodes.sumOf { tb[it]?.netBalance ?: 0.0 }
+        val totalLiquidity = ChartOfAccounts.vaultCodes.sumOf { tb[it]?.netBalance ?: 0.0 }
         val repairRev = tb[ChartOfAccounts.REV_REPAIR]?.netBalance ?: 0.0
         val progRev = tb[ChartOfAccounts.REV_PROGRAMMING]?.netBalance ?: 0.0
         val accSales = tb[ChartOfAccounts.REV_ACCESSORIES]?.netBalance ?: 0.0

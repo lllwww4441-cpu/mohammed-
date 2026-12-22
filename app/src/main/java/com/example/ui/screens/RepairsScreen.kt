@@ -483,13 +483,13 @@ fun NewTicketModal(
             FilterChip(
                 selected = selectedType == RepairType.MAINTENANCE_4010,
                 onClick = { selectedType = RepairType.MAINTENANCE_4010 },
-                label = { Text("صيانة هاردوير (4010)") },
+                label = { Text("صيانة هاردوير") },
                 modifier = Modifier.weight(1f)
             )
             FilterChip(
                 selected = selectedType == RepairType.PROGRAMMING_4015,
                 onClick = { selectedType = RepairType.PROGRAMMING_4015 },
-                label = { Text("برمجة وسوفتوير (4015)") },
+                label = { Text("برمجة وسوفتوير") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -651,13 +651,13 @@ private fun EditRepairTicketModal(
             FilterChip(
                 selected = selectedType == RepairType.MAINTENANCE_4010,
                 onClick = { selectedType = RepairType.MAINTENANCE_4010 },
-                label = { Text("صيانة (4010)") },
+                label = { Text("صيانة") },
                 modifier = Modifier.weight(1f)
             )
             FilterChip(
                 selected = selectedType == RepairType.PROGRAMMING_4015,
                 onClick = { selectedType = RepairType.PROGRAMMING_4015 },
-                label = { Text("برمجة (4015)") },
+                label = { Text("برمجة") },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -906,7 +906,7 @@ private fun AddPartToTicketModal(
             FilterChip(
                 selected = useFromInventory,
                 onClick = { useFromInventory = true },
-                label = { Text("من المخزون (1200)") },
+                label = { Text("من المخزون") },
                 modifier = Modifier.weight(1f)
             )
             FilterChip(

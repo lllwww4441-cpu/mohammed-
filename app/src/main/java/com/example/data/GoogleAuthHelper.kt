@@ -68,6 +68,10 @@ object GoogleAuthHelper {
             onUnauthenticated()
             return
         }
+        if (clientId.isBlank()) {
+            onUnauthenticated()
+            return
+        }
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
             .setServerClientId(clientId)
@@ -114,6 +118,10 @@ object GoogleAuthHelper {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
             onAuthError("إعدادات تسجيل الدخول بحساب Google غير مكتملة")
+            return
+        }
+        if (clientId.isBlank()) {
+            onAuthError("تسجيل Google غير مُعدّ بعد. أضف google-services.json فعّال للمشروع.")
             return
         }
 

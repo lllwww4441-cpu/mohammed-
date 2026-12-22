@@ -199,7 +199,7 @@ fun DashboardScreen(
                                 )
                             }
                             PillButton(
-                                text = "صندوق الطباعة والتصوير (1015)",
+                                text = "صندوق الطباعة والتصوير",
                                 containerColor = VaultTeal,
                                 icon = Icons.Filled.Print,
                                 onClick = onQuickPrintVault,
@@ -211,7 +211,7 @@ fun DashboardScreen(
                 }
             }
 
-            // 2. Live Independent Vaults Grid (1011..1015)
+            // 2. Live Independent Vaults Grid
             AlAmirCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -398,7 +398,6 @@ private fun DashboardVaultMiniCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MonoDarkBadge(code = vault.code)
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(

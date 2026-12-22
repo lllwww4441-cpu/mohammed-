@@ -74,7 +74,7 @@ object PrintHelper {
             }
             """
             <tr>
-              <td>${escapeHtml(line.accountCode)} - ${escapeHtml(line.accountName)}</td>
+              <td>${escapeHtml(line.accountName)}</td>
               <td>${Formatters.money(line.expectedAmount)}</td>
               <td>${Formatters.money(line.countedAmount)}</td>
               <td>$badge</td>

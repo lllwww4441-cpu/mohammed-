@@ -297,7 +297,6 @@ private fun ToolsSubView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MonoDarkBadge(code = "5150")
                     Text(tool.name, style = MaterialTheme.typography.titleMedium, color = DarkInk)
                 }
                 StatusPill(
@@ -334,7 +333,7 @@ private fun ToolsSubView(
         var feeStr by remember { mutableStateOf(t.annualFee.toLong().toString()) }
         var vaultCode by remember { mutableStateOf(ChartOfAccounts.MAIN_TREASURY) }
 
-        AlAmirModalDialog(title = "تجديد اشتراك: ${t.name}", badgeCode = "5150", onDismiss = { renewTarget = null }) {
+        AlAmirModalDialog(title = "تجديد اشتراك: ${t.name}", badgeCode = "اشتراك", onDismiss = { renewTarget = null }) {
             MoneyTextField(feeStr, { feeStr = it }, "رسوم التجديد (ر.ي) *")
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
@@ -367,7 +366,7 @@ private fun ToolsSubView(
         var expiry by remember { mutableStateOf("2027-12-31") }
         var vaultCode by remember { mutableStateOf(ChartOfAccounts.MAIN_TREASURY) }
 
-        AlAmirModalDialog(title = "إضافة أداة / اشتراك جديد", badgeCode = "5150", onDismiss = { showAddTool = false }) {
+        AlAmirModalDialog(title = "إضافة أداة / اشتراك جديد", badgeCode = "اشتراك", onDismiss = { showAddTool = false }) {
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("اسم الأداة *") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(value = type, onValueChange = { type = it }, label = { Text("النوع / التخصص") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
@@ -416,7 +415,7 @@ private fun ExpensesSubView(
 
     if (state.operatingExpenses.isEmpty()) {
         AlAmirCard {
-            Text("لا توجد مصاريف تشغيلية مسجلة بعد (تُخصم تلقائياً من صندوق العهدة 1014 أو صندوق الطباعة 1015).", color = MutedText)
+            Text("لا توجد مصاريف تشغيلية مسجلة بعد.", color = MutedText)
         }
     } else {
         state.operatingExpenses.forEach { exp ->
@@ -454,7 +453,7 @@ private fun ExpensesSubView(
     if (showModal) {
         ExpenseModal(
             title = "تسجيل مصروف تشغيلي",
-            badgeCode = "5100",
+            badgeCode = "مصروف",
             initialCategory = "كهرباء وإنترنت",
             initialDescription = "",
             initialAmount = "",
@@ -610,7 +609,7 @@ private fun JournalSubView(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${line.accountCode} • ${acc.name}",
+                        text = acc.name,
                         fontSize = 12.sp,
                         color = DarkInk,
                         modifier = Modifier.weight(1f)

@@ -13,6 +13,7 @@ val DarkInk = Color(0xFF0F172A)
 val NavyDeep = Color(0xFF0F172A)
 val NavyMid = Color(0xFF172554)
 val RoyalBlue = Color(0xFF1E3A8A)
+val GoldPrimary = Color(0xFFC9A227)
 
 // Vault & Action Accents
 val VaultGreen = Color(0xFF10B981)     // 1011 & Closing

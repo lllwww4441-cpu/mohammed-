@@ -84,10 +84,10 @@ fun LoginScreen(
                     enabled = !isAuthenticating,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = RoyalBlue,
-                        contentColor = Color.White,
-                        disabledContainerColor = RoyalBlue.copy(alpha = 0.6f),
-                        disabledContentColor = Color.White
+                        containerColor = NavyDeep,
+                        contentColor = GoldPrimary,
+                        disabledContainerColor = NavyDeep.copy(alpha = 0.6f),
+                        disabledContentColor = GoldPrimary
                     ),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     modifier = Modifier

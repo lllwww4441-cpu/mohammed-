@@ -57,12 +57,11 @@ fun StocktakeScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("جلسة جرد المخزون الفعلي", style = MaterialTheme.typography.titleMedium, color = DarkInk)
                     Text(
-                        "عدّل الكمية الفعلية لكل صنف وسيتم تسوية المخزون (1200) بقيد محاسبي تلقائي.",
+                        "عدّل الكمية الفعلية لكل صنف وسيتم تسوية المخزون بقيد محاسبي تلقائي.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedText
                     )
                 }
-                MonoDarkBadge(code = "1200")
             }
 
             Spacer(modifier = Modifier.height(10.dp))

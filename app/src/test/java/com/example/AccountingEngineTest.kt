@@ -24,6 +24,11 @@ class AccountingEngineTest {
         assertEquals(625_000.0, bs.capital, 0.01)
         assertEquals(45_000.0, AccountingEngine.getAccountBalance(state.journalEntries, ChartOfAccounts.MAIN_TREASURY), 0.01)
         assertEquals(5_000.0, AccountingEngine.getAccountBalance(state.journalEntries, ChartOfAccounts.VAULT_PRINT), 0.01)
+        val kpis = AccountingEngine.computeKpis(state)
+        val vaultTotal = ChartOfAccounts.vaultCodes.sumOf {
+            AccountingEngine.getVaultSummary(state.journalEntries, it).balance
+        }
+        assertEquals(vaultTotal, kpis.totalLiquidity, 0.01)
         assertEquals("الأصيل فون", state.shopSettings.shopName)
     }
 

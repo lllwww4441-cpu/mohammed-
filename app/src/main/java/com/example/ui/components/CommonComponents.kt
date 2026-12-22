@@ -548,15 +548,17 @@ fun PillButton(
     enabled: Boolean = true,
     testTag: String = ""
 ) {
+    val primaryContainer = NavyDeep
+    val primaryContent = GoldPrimary
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.45f),
-            disabledContentColor = contentColor.copy(alpha = 0.8f)
+            containerColor = primaryContainer,
+            contentColor = primaryContent,
+            disabledContainerColor = primaryContainer.copy(alpha = 0.45f),
+            disabledContentColor = primaryContent.copy(alpha = 0.8f)
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         modifier = modifier
@@ -937,7 +939,13 @@ fun BackupAndExportModal(
                     )
                     Text(
                         text = if (isCloudAuthenticated) {
-                            "الحساب المتصل: ${currentEmail.ifBlank { "Google" }}"
+                            if (isCloudSyncing) {
+                                "متصل بـ Google — جاري المزامنة"
+                            } else if (cloudSyncError != null) {
+                                "متصل بـ Google — المزامنة تحتاج مراجعة"
+                            } else {
+                                "متصل بـ Google — تمت المزامنة"
+                            }
                         } else {
                             "الوضع المحلي (بدون مزامنة سحابية)"
                         },
