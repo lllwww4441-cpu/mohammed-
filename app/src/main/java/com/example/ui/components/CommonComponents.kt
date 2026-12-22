@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.model.ChartOfAccounts
 import com.example.model.ShopSettings
 import com.example.ui.theme.*
+import com.example.util.Formatters
 import com.example.util.QrCodeGenerator
 import com.example.viewmodel.MainTab
 import java.io.File
@@ -903,6 +904,7 @@ fun BackupAndExportModal(
     isCloudAuthenticated: Boolean,
     isCloudSyncing: Boolean,
     cloudSyncError: String?,
+    lastBackupMillis: Long?,
     onSyncCloudNow: () -> Unit,
     onDismiss: () -> Unit,
     onExportJson: () -> Unit,
@@ -965,6 +967,14 @@ fun BackupAndExportModal(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (cloudSyncError != null) DangerRed else MutedText
                 )
+                if (isCloudAuthenticated && lastBackupMillis != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "آخر مزامنة ناجحة: ${Formatters.dateTime(lastBackupMillis)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedText
+                    )
+                }
                 if (isCloudAuthenticated) {
                     Spacer(modifier = Modifier.height(10.dp))
                     PillButton(

@@ -546,6 +546,7 @@ fun AlAmirProAuthenticatedApp(
             isCloudAuthenticated = isCloudAuthenticated,
             isCloudSyncing = isCloudSyncing,
             cloudSyncError = cloudSyncError,
+            lastBackupMillis = state.session.lastBackupMillis,
             onSyncCloudNow = { viewModel.syncNowToCloud() },
             onDismiss = { viewModel.setShowBackupModal(false) },
             onExportJson = { exportJsonLauncher.launch("shop_backup.json") },
