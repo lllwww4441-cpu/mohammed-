@@ -1,6 +1,9 @@
 package com.example
 
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkRequest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,6 +43,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.awaitCancellation
+import android.content.Context
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,7 +70,6 @@ fun AlAmirRoot() {
             .getOrElse { flowOf(null) }
     }.collectAsStateWithLifecycle(initialValue = null)
 
-    var localModeEnabled by rememberSaveable { mutableStateOf(false) }
     var isGoogleSigningIn by remember { mutableStateOf(false) }
     var hasAttemptedAutoSignIn by rememberSaveable { mutableStateOf(false) }
     var initialShopSettings by remember { mutableStateOf(ShopSettings()) }
@@ -82,17 +86,14 @@ fun AlAmirRoot() {
     }
 
     LaunchedEffect(Unit) {
-        runCatching { AlAmirRepository(appContext).ensureInitialized() }
-            .onSuccess { loaded -> initialShopSettings = loaded.shopSettings }
-
-        if (firebaseUser == null && !localModeEnabled && !hasAttemptedAutoSignIn) {
+        if (firebaseUser == null && !hasAttemptedAutoSignIn) {
             hasAttemptedAutoSignIn = true
             GoogleAuthHelper.attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
                 scope = activityScope,
                 onAuthSuccess = { user ->
-                    localModeEnabled = false
+                    GoogleAuthHelper.markActivated(appContext, user.uid)
                     showLoginMessage(
                         "مرحباً ${user.displayName ?: "بك"} — تم تفعيل الحفظ السحابي",
                         isError = false
@@ -103,38 +104,45 @@ fun AlAmirRoot() {
         }
     }
 
-    if (firebaseUser == null && !localModeEnabled) {
+    val isFirebaseConfigured = GoogleAuthHelper.isFirebaseConfigured(appContext)
+
+    if (firebaseUser == null) {
         Box(modifier = Modifier.fillMaxSize()) {
             LoginScreen(
                 shopSettings = initialShopSettings,
                 isAuthenticating = isGoogleSigningIn,
+                isFirebaseConfigured = isFirebaseConfigured,
                 onGoogleSignInClick = {
                     if (!isGoogleSigningIn) {
-                        isGoogleSigningIn = true
-                        GoogleAuthHelper.onGoogleSignInClicked(
-                            context = context,
-                            credentialManager = credentialManager,
-                            scope = activityScope,
-                            onAuthSuccess = { user ->
-                                isGoogleSigningIn = false
-                                localModeEnabled = false
-                                showLoginMessage(
-                                    "تم تسجيل الدخول بحساب Google وحفظ العمليات سحابياً",
-                                    isError = false
-                                )
-                            },
-                            onAuthError = { errorMsg ->
-                                isGoogleSigningIn = false
-                                showLoginMessage(errorMsg, isError = true)
-                            },
-                            onAuthCancelled = {
-                                isGoogleSigningIn = false
-                            }
-                        )
+                        if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
+                            showLoginMessage(
+                                "الاتصال بالإنترنت مطلوب لإتمام تفعيل حساب Google لأول مرة.",
+                                isError = true
+                            )
+                        } else {
+                            isGoogleSigningIn = true
+                            GoogleAuthHelper.onGoogleSignInClicked(
+                                context = context,
+                                credentialManager = credentialManager,
+                                scope = activityScope,
+                                onAuthSuccess = { user ->
+                                    isGoogleSigningIn = false
+                                    GoogleAuthHelper.markActivated(appContext, user.uid)
+                                    showLoginMessage(
+                                        "تم تسجيل الدخول بحساب Google وحفظ العمليات سحابياً",
+                                        isError = false
+                                    )
+                                },
+                                onAuthError = { errorMsg ->
+                                    isGoogleSigningIn = false
+                                    showLoginMessage(errorMsg, isError = true)
+                                },
+                                onAuthCancelled = {
+                                    isGoogleSigningIn = false
+                                }
+                            )
+                        }
                     }
-                },
-                onLocalLogin = {
-                    localModeEnabled = true
                 }
             )
             SnackbarHost(
@@ -164,7 +172,7 @@ fun AlAmirRoot() {
                 initializer {
                     AlAmirViewModel(
                         appContext = appContext,
-                        repository = AlAmirRepository(appContext),
+                        repository = AlAmirRepository(appContext, activeUser?.uid),
                         cloudRepo = if (activeUser != null) CloudLedgerRepository(appContext) else null,
                         authUid = activeUser?.uid,
                         authEmail = activeUser?.email,
@@ -178,11 +186,7 @@ fun AlAmirRoot() {
             viewModel = viewModel,
             onLogoutClick = {
                 if (activeUser != null) {
-                    GoogleAuthHelper.signOut(credentialManager, activityScope) {
-                        localModeEnabled = false
-                    }
-                } else {
-                    localModeEnabled = false
+                    GoogleAuthHelper.signOut(credentialManager, activityScope)
                 }
             }
         )
@@ -194,6 +198,7 @@ fun AlAmirProAuthenticatedApp(
     viewModel: AlAmirViewModel,
     onLogoutClick: () -> Unit
 ) {
+    val appContext = LocalContext.current.applicationContext
     val state by viewModel.appState.collectAsStateWithLifecycle()
     val isLoaded by viewModel.isLoaded.collectAsStateWithLifecycle()
     val isCloudSyncing by viewModel.isCloudSyncing.collectAsStateWithLifecycle()
@@ -221,6 +226,21 @@ fun AlAmirProAuthenticatedApp(
                 message = event.message,
                 duration = SnackbarDuration.Short
             )
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                viewModel.syncNowToCloud()
+            }
+        }
+        cm?.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
+        try {
+            awaitCancellation()
+        } finally {
+            cm?.unregisterNetworkCallback(callback)
         }
     }
 

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -45,6 +47,34 @@ fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 
 object GoogleAuthHelper {
     private const val TAG = "GoogleAuth"
+    private const val PREFS_NAME = "alamir_auth_gate"
+    private const val ACTIVATED_UIDS_KEY = "activated_uids"
+
+    fun markActivated(context: Context, uid: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val activated = prefs.getStringSet(ACTIVATED_UIDS_KEY, emptySet())?.toMutableSet() ?: mutableSetOf()
+        activated.add(uid)
+        prefs.edit().putStringSet(ACTIVATED_UIDS_KEY, activated).apply()
+        prefs.edit().putString("current_uid", uid).apply()
+    }
+
+    fun wasActivated(context: Context, uid: String): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getStringSet(ACTIVATED_UIDS_KEY, emptySet())
+            ?.contains(uid) == true
+
+    fun isInternetAvailable(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val network = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    fun isFirebaseConfigured(context: Context): Boolean {
+        val clientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrNull()
+        return !clientId.isNullOrBlank()
+    }
 
     fun attemptAutoSignIn(
         context: Context,

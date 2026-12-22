@@ -125,13 +125,9 @@ class AlAmirViewModel(
         viewModelScope.launch {
             val localInitial = repository.ensureInitialized()
             if (authUid == null || cloudRepo == null) {
-                val localState = localInitial.copy(
-                    session = AuthSession(mode = AuthMode.LOCAL, email = "local@shop.pos")
-                )
-                if (localState != localInitial) {
-                    repository.saveState(localState)
-                }
-                _appState.value = localState
+                _lastCloudSyncError.value = "يتطلب تفعيل حساب Google"
+                notify("يجب تسجيل الدخول بحساب Google قبل فتح السجل", isError = true)
+                _appState.value = localInitial
                 _isLoaded.value = true
                 return@launch
             }

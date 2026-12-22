@@ -29,8 +29,8 @@ import com.example.ui.theme.*
 fun LoginScreen(
     shopSettings: ShopSettings = ShopSettings(),
     isAuthenticating: Boolean,
-    onGoogleSignInClick: () -> Unit,
-    onLocalLogin: () -> Unit
+    isFirebaseConfigured: Boolean,
+    onGoogleSignInClick: () -> Unit
 ) {
     val shopName = shopSettings.shopName.ifBlank { "الأصيل فون" }
 
@@ -81,7 +81,7 @@ fun LoginScreen(
 
                 Button(
                     onClick = onGoogleSignInClick,
-                    enabled = !isAuthenticating,
+                    enabled = !isAuthenticating && isFirebaseConfigured,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = NavyDeep,
@@ -124,29 +124,15 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedButton(
-                    onClick = onLocalLogin,
-                    enabled = !isAuthenticating,
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.5.dp, NavyDeep),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 50.dp)
-                        .testTag("login_local_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Storage,
-                        contentDescription = null,
-                        tint = NavyDeep,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                if (!isFirebaseConfigured) {
                     Text(
-                        text = "الدخول في الوضع المحلي (بدون إنترنت)",
-                        color = NavyDeep,
+                        text = "تفعيل Google غير متاح حاليًا. ضع google-services.json في app/ وحدد GOOGLE_WEB_CLIENT_ID.",
+                        color = DangerRed,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))

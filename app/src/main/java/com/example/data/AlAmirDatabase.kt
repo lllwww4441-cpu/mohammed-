@@ -78,7 +78,7 @@ abstract class AlAmirDatabase : RoomDatabase() {
 
     companion object {
         @Volatile
-        private var INSTANCE: AlAmirDatabase? = null
+        private val INSTANCES = mutableMapOf<String, AlAmirDatabase>()
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -103,24 +103,34 @@ abstract class AlAmirDatabase : RoomDatabase() {
             }
         }
 
-        fun getInstance(context: Context): AlAmirDatabase {
-            return INSTANCE ?: synchronized(this) {
+        fun getInstance(context: Context, ownerUid: String?): AlAmirDatabase {
+            val sanitizedOwner = ownerUid
+                ?.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                ?.take(128)
+                ?.ifBlank { "anonymous" }
+                ?: "unauthenticated"
+            return INSTANCES[sanitizedOwner] ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AlAmirDatabase::class.java,
-                    "alamir_pro_ledger.db"
+                    "alamir_pro_ledger_${sanitizedOwner}.db"
                 )
                     .addMigrations(MIGRATION_1_2)
                     .build()
-                INSTANCE = instance
+                INSTANCES[sanitizedOwner] = instance
                 instance
             }
         }
     }
 }
 
-class AlAmirRepository(private val context: Context) {
-    private val db = AlAmirDatabase.getInstance(context)
+class AlAmirRepository(private val context: Context, ownerUid: String? = null) {
+    private val ownerScope = ownerUid
+        ?.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        ?.take(128)
+        ?.ifBlank { "unauthenticated" }
+        ?: "unauthenticated"
+    private val db = AlAmirDatabase.getInstance(context, ownerUid)
     private val dao = db.snapshotDao()
     private val auditDao = db.auditLogDao()
 
@@ -192,7 +202,7 @@ class AlAmirRepository(private val context: Context) {
     }
 
     suspend fun copyLogoToInternalStorage(sourceUri: Uri): String = withContext(Dispatchers.IO) {
-        val dir = File(context.filesDir, "shop_assets").apply { mkdirs() }
+        val dir = File(context.filesDir, "shop_assets/$ownerScope").apply { mkdirs() }
         val target = File(dir, "shop_logo_${System.currentTimeMillis()}.jpg")
         // Clean previous logos to avoid accumulating junk
         dir.listFiles()?.forEach { old -> if (old.name.startsWith("shop_logo_")) old.delete() }
@@ -205,14 +215,14 @@ class AlAmirRepository(private val context: Context) {
     suspend fun saveEncryptedDriveVault(state: AppState, email: String): File = withContext(Dispatchers.IO) {
         val json = StateSerializer.toJsonString(state)
         val encrypted = CryptoBackupManager.encryptJson(json, email)
-        val dir = File(context.filesDir, "drive_vault").apply { mkdirs() }
+        val dir = File(context.filesDir, "drive_vault/$ownerScope").apply { mkdirs() }
         val file = File(dir, "alamir_pro_backup.enc")
         file.writeText(encrypted, Charsets.UTF_8)
         file
     }
 
     suspend fun loadEncryptedDriveVault(email: String): AppState? = withContext(Dispatchers.IO) {
-        val file = File(File(context.filesDir, "drive_vault"), "alamir_pro_backup.enc")
+        val file = File(File(context.filesDir, "drive_vault/$ownerScope"), "alamir_pro_backup.enc")
         if (!file.exists()) return@withContext null
         val plain = CryptoBackupManager.decryptJson(file.readText(Charsets.UTF_8), email)
         StateSerializer.fromJsonString(plain)
