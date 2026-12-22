@@ -1,0 +1,6 @@
+{
+  "name": "الأصيل فون",
+  "description": "الأصيل فون - نظام محاسبة وكاشير لمحل صيانة جوالات وبرمجة وإكسسوارات وصندوق طباعة بالعملة اليمنية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() <= 200 &&
+             data.nextJournalSeq is int && data.nextJournalSeq >= 1 &&
+             data.nextTicketSeq is int && data.nextTicketSeq >= 1 &&
+             data.nextInvoiceSeq is int && data.nextInvoiceSeq >= 1 &&
+             data.nextPurchaseSeq is int && data.nextPurchaseSeq >= 1 &&
+             data.nextClosingSeq is int && data.nextClosingSeq >= 1 &&
+             (!('nextPrintSeq' in data) || (data.nextPrintSeq is int && data.nextPrintSeq >= 1)) &&
+             (!('nextAuditSeq' in data) || (data.nextAuditSeq is int && data.nextAuditSeq >= 1)) &&
+             (!('shopSettings' in data) || data.shopSettings is map);
+    }
+
+    function isValidAccountingRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.recordType in [
+               'JOURNAL', 'TICKET', 'ITEM', 'INVOICE', 'PURCHASE',
+               'WALLET', 'WALLET_TX', 'TOOL', 'EXPENSE', 'PRINT_OP',
+               'ASSET', 'PARTY', 'VOUCHER', 'CLOSING', 'AUDIT_LOG'
+             ] &&
+             data.payload is map;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName',
+                         'nextJournalSeq', 'nextTicketSeq', 'nextInvoiceSeq',
+                         'nextPurchaseSeq', 'nextClosingSeq', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName',
+                         'nextJournalSeq', 'nextTicketSeq', 'nextInvoiceSeq',
+                         'nextPurchaseSeq', 'nextClosingSeq',
+                         'nextPrintSeq', 'nextAuditSeq', 'shopSettings',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'nextJournalSeq', 'nextTicketSeq',
+                         'nextInvoiceSeq', 'nextPurchaseSeq', 'nextClosingSeq',
+                         'nextPrintSeq', 'nextAuditSeq', 'shopSettings', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId);
+
+      match /accounting_records/{recordId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(recordId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll(['userId', 'recordType', 'payload', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'recordType', 'payload', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidAccountingRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().recordType == existing().recordType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidAccountingRecord(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+    }
+  }
+}

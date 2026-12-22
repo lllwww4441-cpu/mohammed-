@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "UserLedgerProfile": {
+      "title": "UserLedgerProfile",
+      "description": "Authenticated shop owner profile and accounting sequence counters.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google Sign-In."
+        },
+        "nextJournalSeq": {
+          "type": "integer",
+          "description": "Next sequence number for JV entries."
+        },
+        "nextTicketSeq": {
+          "type": "integer",
+          "description": "Next sequence number for repair tickets."
+        },
+        "nextInvoiceSeq": {
+          "type": "integer",
+          "description": "Next sequence number for POS invoices."
+        },
+        "nextPurchaseSeq": {
+          "type": "integer",
+          "description": "Next sequence number for purchase invoices."
+        },
+        "nextClosingSeq": {
+          "type": "integer",
+          "description": "Next sequence number for daily closing reports."
+        },
+        "nextPrintSeq": {
+          "type": "integer",
+          "description": "Next sequence number for print vault operations."
+        },
+        "nextAuditSeq": {
+          "type": "integer",
+          "description": "Next sequence number for audit log entries."
+        },
+        "shopSettings": {
+          "type": "object",
+          "description": "Shop branding, contact, footer, WhatsApp template, and manager password settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "nextJournalSeq",
+        "nextTicketSeq",
+        "nextInvoiceSeq",
+        "nextPurchaseSeq",
+        "nextClosingSeq",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccountingRecord": {
+      "title": "AccountingRecord",
+      "description": "Individual double-entry accounting or operational record owned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "JOURNAL",
+            "TICKET",
+            "ITEM",
+            "INVOICE",
+            "PURCHASE",
+            "WALLET",
+            "WALLET_TX",
+            "TOOL",
+            "EXPENSE",
+            "PRINT_OP",
+            "ASSET",
+            "PARTY",
+            "VOUCHER",
+            "CLOSING",
+            "AUDIT_LOG"
+          ],
+          "description": "Type of accounting or operational entity."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native structured map of entity fields."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "recordType",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserLedgerProfile" },
+      "description": "Stores the authenticated user's profile and accounting voucher sequence counters."
+    },
+    "/users/{userId}/accounting_records/{recordId}": {
+      "schema": { "$ref": "#/entities/AccountingRecord" },
+      "description": "Stores each journal entry, repair ticket, inventory item, invoice, wallet, expense, asset, party, and closing report."
+    }
+  }
+}
