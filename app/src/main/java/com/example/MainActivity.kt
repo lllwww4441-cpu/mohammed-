@@ -108,6 +108,9 @@ fun AlAmirRoot() {
     val isFirebaseConfigured = remember(appContext) {
         GoogleAuthHelper.isFirebaseConfigured(appContext)
     }
+    val isGoogleConfigured = remember(appContext) {
+        GoogleAuthHelper.isGoogleConfigured(appContext)
+    }
 
     if (firebaseUser == null) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -115,9 +118,20 @@ fun AlAmirRoot() {
                 shopSettings = initialShopSettings,
                 isAuthenticating = isGoogleSigningIn,
                 isFirebaseConfigured = isFirebaseConfigured,
+                isGoogleConfigured = isGoogleConfigured,
                 onGoogleSignInClick = {
                     if (!isGoogleSigningIn) {
-                        if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
+                        if (!isFirebaseConfigured) {
+                            showLoginMessage(
+                                "تعذرت تهيئة Firebase. تحقق من google-services.json وإعداد Google Services.",
+                                isError = true
+                            )
+                        } else if (!isGoogleConfigured) {
+                            showLoginMessage(
+                                "تعذر العثور على معرّف Google Web Client من موارد التطبيق.",
+                                isError = true
+                            )
+                        } else if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
                             showLoginMessage(
                                 "الاتصال بالإنترنت مطلوب لإتمام تفعيل حساب Google لأول مرة.",
                                 isError = true
@@ -144,6 +158,82 @@ fun AlAmirRoot() {
                                 }
                             )
                         }
+                    }
+                },
+                onEmailSignIn = { email, password ->
+                    if (!isGoogleSigningIn) {
+                        if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
+                            showLoginMessage(
+                                "الاتصال بالإنترنت مطلوب لتسجيل الدخول بالبريد.",
+                                isError = true
+                            )
+                        } else {
+                            isGoogleSigningIn = true
+                            GoogleAuthHelper.signInWithEmail(
+                                context = appContext,
+                                scope = activityScope,
+                                email = email,
+                                password = password,
+                                onSuccess = {
+                                    isGoogleSigningIn = false
+                                    showLoginMessage("تم تسجيل الدخول بنجاح.", isError = false)
+                                },
+                                onError = { message ->
+                                    isGoogleSigningIn = false
+                                    showLoginMessage(message, isError = true)
+                                }
+                            )
+                        }
+                    }
+                },
+                onEmailSignUp = { email, password ->
+                    if (!isGoogleSigningIn) {
+                        if (!GoogleAuthHelper.isInternetAvailable(appContext)) {
+                            showLoginMessage(
+                                "الاتصال بالإنترنت مطلوب لإنشاء الحساب وتفعيله.",
+                                isError = true
+                            )
+                        } else {
+                            isGoogleSigningIn = true
+                            GoogleAuthHelper.createEmailAccount(
+                                context = appContext,
+                                scope = activityScope,
+                                email = email,
+                                password = password,
+                                onVerificationSent = {
+                                    isGoogleSigningIn = false
+                                    showLoginMessage(
+                                        "أُنشئ الحساب. افتح رسالة التفعيل في بريدك ثم سجّل الدخول.",
+                                        isError = false
+                                    )
+                                },
+                                onError = { message ->
+                                    isGoogleSigningIn = false
+                                    showLoginMessage(message, isError = true)
+                                }
+                            )
+                        }
+                    }
+                },
+                onPasswordReset = { email ->
+                    if (!isGoogleSigningIn) {
+                        isGoogleSigningIn = true
+                        GoogleAuthHelper.sendPasswordReset(
+                            context = appContext,
+                            scope = activityScope,
+                            email = email,
+                            onSent = {
+                                isGoogleSigningIn = false
+                                showLoginMessage(
+                                    "أُرسل رابط إعادة تعيين كلمة المرور إلى بريدك.",
+                                    isError = false
+                                )
+                            },
+                            onError = { message ->
+                                isGoogleSigningIn = false
+                                showLoginMessage(message, isError = true)
+                            }
+                        )
                     }
                 }
             )

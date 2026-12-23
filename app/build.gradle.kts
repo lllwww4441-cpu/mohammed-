@@ -1,12 +1,11 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
+  id("com.google.gms.google-services")
 }
 
 android {
@@ -14,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.alamirpro.yemxqt"
+    applicationId = "com.alamir.pro"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -22,22 +21,6 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    val localProperties = rootProject.file("local.properties").takeIf { it.exists() }?.let { file ->
-      Properties().apply { file.inputStream().use { input -> load(input) } }
-    }
-    val googleWebClientId = (
-      localProperties?.getProperty("GOOGLE_WEB_CLIENT_ID")?.takeIf { it.isNotBlank() }
-        ?: providers.environmentVariable("GOOGLE_WEB_CLIENT_ID").orNull?.takeIf { it.isNotBlank() }
-        ?: providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orNull?.takeIf { it.isNotBlank() }
-        ?: ""
-      ).trim()
-    val escapedGoogleWebClientId = googleWebClientId
-      .replace("\\", "\\\\")
-      .replace("\"", "\\\"")
-      .replace("\n", "\\n")
-      .replace("\r", "\\r")
-      .replace("\t", "\\t")
-    buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

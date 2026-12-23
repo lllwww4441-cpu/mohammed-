@@ -12,7 +12,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import com.example.BuildConfig
+import com.example.R
 import com.google.firebase.FirebaseNetworkException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -62,29 +62,34 @@ object GoogleAuthHelper {
     }
 
     private fun webClientId(context: Context): String? {
-        val buildConfigId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()
-        if (buildConfigId.isValidWebClientId()) return buildConfigId
-        if (buildConfigId.isNotEmpty()) {
-            Log.w(TAG, "Google Sign-In configuration invalid: BuildConfig client ID format")
-        }
+        val configuredId = runCatching {
+            context.getString(R.string.default_web_client_id).trim()
+        }.onFailure {
+            Log.w(TAG, "Google Sign-In client ID resource unavailable")
+        }.getOrNull()
+        if (configuredId.isValidWebClientId()) return configuredId
 
-        val resourceId = runCatching {
+        val generatedResourceId = runCatching {
             val resourceId = context.resources.getIdentifier(
                 "default_web_client_id",
                 "string",
                 context.packageName
             )
-            if (resourceId == 0) "" else context.getString(resourceId).trim()
-        }.getOrNull().orEmpty()
-        if (resourceId.isValidWebClientId()) return resourceId
+            if (resourceId == 0) null else context.getString(resourceId).trim()
+        }.onFailure {
+            Log.w(TAG, "Google Services generated client ID resource unavailable")
+        }.getOrNull()
+        if (generatedResourceId.isValidWebClientId()) return generatedResourceId
 
-        Log.w(TAG, "Google Sign-In configuration missing: no valid web client ID")
+        Log.w(TAG, "Google Sign-In configuration missing: no valid web client ID resource")
         return null
     }
 
-    private fun String.isValidWebClientId(): Boolean =
-        endsWith(".apps.googleusercontent.com") &&
-            substringBefore(".apps.googleusercontent.com").isNotBlank()
+    private fun String?.isValidWebClientId(): Boolean {
+        val value = this?.trim().orEmpty()
+        return value.endsWith(".apps.googleusercontent.com") &&
+            value.substringBefore(".apps.googleusercontent.com").isNotBlank()
+    }
 
     private fun firebaseAuth(context: Context): FirebaseAuth? {
         return try {
@@ -104,7 +109,128 @@ object GoogleAuthHelper {
         firebaseAuth(context)?.authStateFlow() ?: kotlinx.coroutines.flow.flowOf(null)
 
     fun isFirebaseConfigured(context: Context): Boolean =
+        firebaseAuth(context) != null
+
+    fun isGoogleConfigured(context: Context): Boolean =
         webClientId(context) != null && firebaseAuth(context) != null
+
+    private fun authErrorMessage(error: Exception): String = when {
+        error is FirebaseNetworkException || error is IOException ->
+            "تعذر الاتصال بخدمة المصادقة. تحقق من الإنترنت ثم أعد المحاولة."
+        error is FirebaseAuthException -> when (error.errorCode) {
+            "ERROR_INVALID_EMAIL" -> "صيغة البريد الإلكتروني غير صحيحة."
+            "ERROR_USER_NOT_FOUND", "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD" ->
+                "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+            "ERROR_EMAIL_ALREADY_IN_USE" -> "هذا البريد مسجّل مسبقًا. سجّل الدخول بدل إنشاء حساب جديد."
+            "ERROR_WEAK_PASSWORD" -> "كلمة المرور ضعيفة؛ استخدم 6 أحرف على الأقل."
+            "ERROR_TOO_MANY_REQUESTS" -> "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة."
+            else -> "تعذر إكمال المصادقة (${error.errorCode})."
+        }
+        else -> "تعذر إكمال المصادقة. تحقق من البيانات وحاول مجددًا."
+    }
+
+    fun signInWithEmail(
+        context: Context,
+        scope: CoroutineScope,
+        email: String,
+        password: String,
+        onSuccess: (FirebaseUser) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val auth = firebaseAuth(context) ?: run {
+            onError("Firebase غير مهيأ. أضف google-services.json المطابق للتطبيق.")
+            return
+        }
+        scope.launch {
+            try {
+                val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
+                if (user == null) {
+                    onError("تعذر إكمال تسجيل الدخول.")
+                } else if (!hasVerifiedEmail(user)) {
+                    try {
+                        user.sendEmailVerification().await()
+                    } catch (e: CancellationException) {
+                        auth.signOut()
+                        throw e
+                    } catch (e: Exception) {
+                        auth.signOut()
+                        throw e
+                    }
+                    auth.signOut()
+                    onError("تحقق من بريدك الإلكتروني عبر رابط التفعيل ثم أعد تسجيل الدخول.")
+                } else {
+                    onSuccess(user)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reportSignInFailure(e)
+                onError(authErrorMessage(e))
+            }
+        }
+    }
+
+    fun createEmailAccount(
+        context: Context,
+        scope: CoroutineScope,
+        email: String,
+        password: String,
+        onVerificationSent: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val auth = firebaseAuth(context) ?: run {
+            onError("Firebase غير مهيأ. أضف google-services.json المطابق للتطبيق.")
+            return
+        }
+        scope.launch {
+            var accountCreated = false
+            try {
+                val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user
+                    ?: error("تعذر إنشاء الحساب.")
+                accountCreated = true
+                user.sendEmailVerification().await()
+                auth.signOut()
+                onVerificationSent()
+            } catch (e: CancellationException) {
+                if (accountCreated) auth.signOut()
+                throw e
+            } catch (e: Exception) {
+                if (accountCreated) auth.signOut()
+                reportSignInFailure(e)
+                onError(
+                    if (accountCreated) {
+                        "أُنشئ الحساب، لكن تعذر إرسال رابط التفعيل. تحقق من الاتصال ثم أعد تسجيل الدخول لإعادة الإرسال."
+                    } else {
+                        authErrorMessage(e)
+                    }
+                )
+            }
+        }
+    }
+
+    fun sendPasswordReset(
+        context: Context,
+        scope: CoroutineScope,
+        email: String,
+        onSent: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val auth = firebaseAuth(context) ?: run {
+            onError("Firebase غير مهيأ. أضف google-services.json المطابق للتطبيق.")
+            return
+        }
+        scope.launch {
+            try {
+                auth.sendPasswordResetEmail(email.trim()).await()
+                onSent()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reportSignInFailure(e)
+                onError(authErrorMessage(e))
+            }
+        }
+    }
 
     private fun reportSignInFailure(error: Exception) {
         when (error) {
@@ -157,7 +283,12 @@ object GoogleAuthHelper {
             try {
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                    val googleCredential = GoogleIdTokenCredential.createFrom(cred.data)
+                    if (googleCredential.id.isBlank()) {
+                        onUnauthenticated()
+                        return@launch
+                    }
+                    val token = googleCredential.idToken
                     val result = auth.signInWithCredential(
                         GoogleAuthProvider.getCredential(token, null)
                     ).await()
@@ -185,7 +316,7 @@ object GoogleAuthHelper {
     ) {
         val clientId = webClientId(context)
         if (clientId == null) {
-            onAuthError("إعداد تسجيل Google غير مكتمل. أضف GOOGLE_WEB_CLIENT_ID صحيحًا أو ملف google-services.json.")
+            onAuthError("إعداد تسجيل Google غير مكتمل. تحقق من ملف google-services.json وموارد Google Services.")
             return
         }
         val auth = firebaseAuth(context)
@@ -207,7 +338,12 @@ object GoogleAuthHelper {
             try {
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                    val googleCredential = GoogleIdTokenCredential.createFrom(cred.data)
+                    if (googleCredential.id.isBlank()) {
+                        onAuthError("لم يُرجع Google عنوان البريد الإلكتروني للحساب.")
+                        return@launch
+                    }
+                    val token = googleCredential.idToken
                     val result = auth.signInWithCredential(
                         GoogleAuthProvider.getCredential(token, null)
                     ).await()
